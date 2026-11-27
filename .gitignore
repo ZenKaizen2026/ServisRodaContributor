@@ -1,12 +1,25 @@
+# Dependensi & build Next.js / TypeScript
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
 # Jangan pernah commit file rahasia / kredensial
 .env
 .env.*
+!.env.example
 *.pem
 *.key
 *.p12
 *.pfx
 secrets/
 credentials.json
+
+# Supabase local runtime artifacts
+.branches
+.temp
 
 # File sandbox lokal
 masuk-sandbox.ps1
