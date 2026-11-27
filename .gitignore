@@ -1,0 +1,12 @@
+# Jangan pernah commit file rahasia / kredensial
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials.json
+
+# File sandbox lokal
+masuk-sandbox.ps1

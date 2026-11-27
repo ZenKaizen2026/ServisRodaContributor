@@ -1,0 +1,8 @@
+{
+  "security.workspace.trust.enabled": true,
+  "security.workspace.trust.startupPrompt": "always",
+  "security.workspace.trust.untrustedFiles": "prompt",
+  "task.allowAutomaticTasks": "off",
+  "terminal.integrated.enablePersistentSessions": false,
+  "git.autofetch": false
+}

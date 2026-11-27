@@ -1,0 +1,23 @@
+{
+  "name": "Amoeba Safe Sandbox",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "remoteUser": "vscode",
+  "runArgs": [
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges:true",
+    "--pids-limit=256",
+    "--memory=4g",
+    "--cpus=2"
+  ],
+  "mounts": [],
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "bash",
+        "security.workspace.trust.enabled": true,
+        "security.workspace.trust.startupPrompt": "always"
+      }
+    }
+  },
+  "postCreateCommand": "echo 'Sandbox aktif: hanya folder project ini yang bisa diakses.'"
+}
