@@ -15,6 +15,7 @@ ServisRoda — STACK 2026 by **LumenGnosis-Team**.
 ## Contribution log
 
 - [@ZenKaizen2026](https://github.com/ZenKaizen2026) — documentation review and workflow module feedback.
+- [@sulysssaurus](https://github.com/sulysssaurus) — documentation review and field-survey validation.
 
 ## About GitHub's Contributors graph
 
