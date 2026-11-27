@@ -10,8 +10,11 @@ ServisRoda — STACK 2026 by **LumenGnosis-Team**.
 | Muhammad Rifky Putra Asisyaefi | Member | — |
 | Sulis Stiono | Member | [@sulysssaurus](https://github.com/sulysssaurus) |
 | Muhammad Alif Indrastata | Member | — |
+| [@ZenKaizen2026](https://github.com/ZenKaizen2026) | Collaborator / Documentation review | [@ZenKaizen2026](https://github.com/ZenKaizen2026) |
 
-Additional collaborator: [@ZenKaizen2026](https://github.com/ZenKaizen2026).
+## Contribution log
+
+- [@ZenKaizen2026](https://github.com/ZenKaizen2026) — documentation review and workflow module feedback.
 
 ## About GitHub's Contributors graph
 
