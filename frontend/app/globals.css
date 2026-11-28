@@ -1,0 +1,45 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background-color: #f9fafb;
+    color: #111827;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-inter), Inter, system-ui, -apple-system, sans-serif;
+    background-color: #f9fafb;
+    color: #111827;
+  }
+
+  h1,
+  h2,
+  h3 {
+    scroll-margin-top: 4rem;
+  }
+
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    touch-action: manipulation;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
