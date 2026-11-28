@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, RefreshCw, WifiOff } from "lucide-react";
+import { ArrowLeft, RefreshCw, RotateCcw, WifiOff } from "lucide-react";
 import { CostApprovalModal } from "@/components/board/CostApprovalModal";
 import { KanbanLane } from "@/components/board/KanbanLane";
 import { Badge } from "@/components/ui/badge";
@@ -175,6 +175,12 @@ export function KanbanBoard({ workshopId, workshopName }: KanbanBoardProps) {
     [fetchBoard]
   );
 
+  const handleResetDemo = useCallback(async () => {
+    if (!ticketRepository.resetDemoData) return;
+    await ticketRepository.resetDemoData();
+    await fetchBoard();
+  }, [fetchBoard]);
+
   return (
     <div className="space-y-4">
       <header className="rounded-card border border-gray-200 bg-surface p-4 shadow-card space-y-3">
@@ -212,7 +218,7 @@ export function KanbanBoard({ workshopId, workshopName }: KanbanBoardProps) {
               <span
                 aria-hidden="true"
                 className={`h-2.5 w-2.5 rounded-full ${
-                  isLive ? "bg-green-600 animate-pulse" : "bg-red-600"
+                  isLive ? "bg-green-600 animate-pulse motion-reduce:animate-none" : "bg-red-600"
                 }`}
               />
               <span>{isLive ? UI_TEXT.realtimeLive : UI_TEXT.realtimeDisconnected}</span>
@@ -231,6 +237,18 @@ export function KanbanBoard({ workshopId, workshopName }: KanbanBoardProps) {
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Muat Ulang</span>
             </Button>
+
+            {isMockMode && ticketRepository.resetDemoData ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void handleResetDemo()}
+                aria-label="Reset data demo ke kondisi awal"
+              >
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                <span className="hidden sm:inline">Reset Demo</span>
+              </Button>
+            ) : null}
 
             <Link href="/intake" className={buttonVariants({ variant: "primary", size: "sm" })}>
               <span>{UI_TEXT.board.addTicketButton}</span>

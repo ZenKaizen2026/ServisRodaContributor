@@ -34,7 +34,7 @@ export function CostApprovalModal({
   const [submitting, setSubmitting] = useState(false);
   const [createdApproval, setCreatedApproval] = useState<CostApproval | null>(null);
   const [copied, setCopied] = useState(false);
-  const descriptionRef = useRef<HTMLTextAreaElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!ticket) return;
@@ -44,7 +44,7 @@ export function CostApprovalModal({
       }
     };
     window.addEventListener("keydown", handleKeyDown);
-    descriptionRef.current?.focus();
+    dialogRef.current?.focus();
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
@@ -126,10 +126,12 @@ export function CostApprovalModal({
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="cost-approval-modal-title"
-        className="w-full max-w-md rounded-card border border-gray-200 bg-surface p-5 shadow-xl overscroll-contain"
+        className="w-full max-w-md rounded-card border border-gray-200 bg-surface p-5 shadow-xl overscroll-contain focus:outline-none"
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
@@ -203,7 +205,6 @@ export function CostApprovalModal({
                 {UI_TEXT.board.modalDescriptionLabel} <span className="text-error">*</span>
               </label>
               <Textarea
-                ref={descriptionRef}
                 id="approval-description"
                 name="description"
                 rows={3}

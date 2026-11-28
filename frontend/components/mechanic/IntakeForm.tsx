@@ -8,7 +8,7 @@ import { Check, CheckCircle2, Copy, MessageCircle, Plus, Timer, WifiOff } from "
 import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Input, Textarea } from "@/components/ui/input";
 import { QUICK_COMPLAINT_SUGGESTIONS, UI_TEXT } from "@/lib/constants/ui-text";
 import { isMockMode, ticketRepository } from "@/lib/data";
@@ -183,7 +183,9 @@ export function IntakeForm({ workshopId, mechanicId, workshopName }: IntakeFormP
           <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-green-100 text-success">
             <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
           </div>
-          <CardTitle className="text-2xl text-gray-900">{UI_TEXT.intake.successTitle}</CardTitle>
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900 text-balance">
+            {UI_TEXT.intake.successTitle}
+          </h1>
           <CardDescription>{UI_TEXT.intake.successSubtitle}</CardDescription>
         </CardHeader>
 
@@ -280,7 +282,9 @@ export function IntakeForm({ workshopId, mechanicId, workshopName }: IntakeFormP
           </span>
           {isMockMode ? <Badge variant="warning">{UI_TEXT.demoBadge}</Badge> : null}
         </div>
-        <CardTitle className="text-2xl">{UI_TEXT.intake.title}</CardTitle>
+        <h1 className="text-2xl font-bold tracking-tight text-gray-900 text-balance">
+          {UI_TEXT.intake.title}
+        </h1>
         <CardDescription>{UI_TEXT.intake.subtitle}</CardDescription>
       </CardHeader>
 

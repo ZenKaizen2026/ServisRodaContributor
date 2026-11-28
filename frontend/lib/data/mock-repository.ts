@@ -348,6 +348,19 @@ function computeEstimatedFinish(ticket: ServiceTicket): string | null {
   return new Date(baseMs + 90 * 60_000).toISOString();
 }
 
+/**
+ * Fallback koneksi sederhana saat offline:
+ * Penyelarasan antrean offline lokal berstatus [PLANNED / SEMIFINAL-FINAL] di MODUL 2,
+ * sehingga aksi tulis saat offline langsung ditolak dengan pesan yang jelas.
+ */
+function assertOnlineForWrite(): void {
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    throw new Error(
+      "Koneksi terputus. Perubahan data ditolak saat offline; hubungkan kembali jaringan lalu coba lagi."
+    );
+  }
+}
+
 export const mockRepository: TicketRepository = {
   async listTickets(workshopId: string): Promise<BoardTicketRecord[]> {
     const db = readDb();
@@ -408,6 +421,7 @@ export const mockRepository: TicketRepository = {
   },
 
   async createTicket(input: CreateTicketInput): Promise<ServiceTicket> {
+    assertOnlineForWrite();
     const db = readDb();
     const nowIso = new Date().toISOString();
     const ymd = formatDateYmdWib(new Date());
@@ -459,6 +473,7 @@ export const mockRepository: TicketRepository = {
   },
 
   async updateStatus(input: UpdateTicketStatusInput): Promise<ServiceTicket> {
+    assertOnlineForWrite();
     const db = readDb();
     const target = db.tickets.find((t) => t.id === input.ticket_id);
     if (!target) {
@@ -511,6 +526,7 @@ export const mockRepository: TicketRepository = {
   async requestCostApproval(
     input: RequestCostApprovalInput
   ): Promise<{ ticket: ServiceTicket; approval: CostApproval }> {
+    assertOnlineForWrite();
     const db = readDb();
     const target = db.tickets.find((t) => t.id === input.service_ticket_id);
     if (!target) {
@@ -572,6 +588,7 @@ export const mockRepository: TicketRepository = {
   async submitCostApproval(
     input: SubmitCostApprovalInput
   ): Promise<{ ticket: ServiceTicket; approval: CostApproval }> {
+    assertOnlineForWrite();
     const db = readDb();
     const target = db.tickets.find(
       (t) =>

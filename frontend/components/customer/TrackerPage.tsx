@@ -173,7 +173,7 @@ export function TrackerPage({ token }: TrackerPageProps) {
           aria-live="polite"
           className="flex flex-col items-center gap-3 text-center"
         >
-          <div className="h-10 w-10 animate-spin rounded-full border-4 border-gray-200 border-t-primary" />
+          <div className="h-10 w-10 animate-spin motion-reduce:animate-none rounded-full border-4 border-gray-200 border-t-primary" />
           <p className="text-sm font-medium text-gray-700">{UI_TEXT.common.loading}</p>
         </div>
       </main>
@@ -191,7 +191,9 @@ export function TrackerPage({ token }: TrackerPageProps) {
             <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-error">
               <AlertCircle className="h-6 w-6" aria-hidden="true" />
             </div>
-            <CardTitle>{UI_TEXT.tracker.notFoundTitle}</CardTitle>
+            <h1 className="text-xl font-semibold tracking-tight text-gray-900 text-balance">
+              {UI_TEXT.tracker.notFoundTitle}
+            </h1>
             <CardDescription>{loadError ?? UI_TEXT.tracker.notFoundDesc}</CardDescription>
           </CardHeader>
           <CardContent>
