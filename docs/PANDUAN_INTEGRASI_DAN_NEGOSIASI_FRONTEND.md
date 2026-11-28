@@ -266,7 +266,7 @@ const channel = supabase.channel(`ticket:${trackingToken}`, {
 ## 5. Panduan Negosiasi Teknis dengan Rekan Frontend (7 Poin Kunci)
 
 ### Poin 1 — Sinkronisasi Pembagian Peran di MODUL 1
-- **Fakta:** Di `docs/MODUL1` baris 31–32, nama Muhammad Rifky Putra Asisyaefi masih tercatat di Frontend dan Sulis Stiono di Backend.
+- **Fakta:** Di `docs/modul/MODUL1` baris 31–32, nama Muhammad Rifky Putra Asisyaefi masih tercatat di Frontend dan Sulis Stiono di Backend.
 - **Kalimat Negosiasi:** *"Supaya dokumen Semifinal 30 November kita konsisten 100% dengan pembagian kerja nyata sekarang, yuk kita update tabel anggota di MODUL 1 & MODUL 7 bareng Kak Adytia sebelum ekspor PDF."*
 
 ### Poin 2 — Sesi Login Staf 1x (30 Hari) vs Target Intake `<30 Detik` (US-01)

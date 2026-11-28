@@ -1,0 +1,1319 @@
+openapi: 3.1.0
+info:
+  title: ServisRoda Backend API
+  version: 2.1.0-fase1
+  summary: Kontrak Tunggal API Backend ServisRoda (MVP v1 Target & Planned T12)
+  description: |
+    Kontrak OpenAPI 3.1 resmi untuk Backend ServisRoda (LumenGnosis-Team — STACK 2026 by GDGoC ITB).
+    Seluruh skema request/response selaras 1:1 dengan `src/contracts/*.ts` (konvensi `snake_case`).
+    - **Status Fase Saat Ini:** Fase 1 (Kontrak Beku sebelum Gate 1). Endpoint MVP v1 berlabel `MVP v1 Target` (belum boleh diklaim `[IMPLEMENTED / MVP v1]` sebelum lulus Fase 5 QA Audit).
+    - **Fitur Terencana:** `GET /api/dashboard/summary` dan `GET /api/history` berlabel `[PLANNED / SEMIFINAL-FINAL]` (`T12`).
+    - **Zero AI API & Zero Raw PII:** Tidak ada endpoint/model AI; endpoint publik & Broadcast bebas `customer_whatsapp`.
+servers:
+  - url: http://localhost:3000
+    description: Local Next.js Development Server
+  - url: https://servisroda.vercel.app
+    description: Production / Staging Deployment Target
+tags:
+  - name: Health
+    description: Pemeriksaan kesiapan runtime & database (MVP v1 Target)
+  - name: Auth
+    description: Autentikasi staf/mekanik persisten via @supabase/ssr (MVP v1 Target)
+  - name: Tickets
+    description: Intake <30 detik, Queue Board, 7-State FSM, & Ticket Items (MVP v1 Target)
+  - name: Approvals
+    description: Pengajuan & keputusan persetujuan biaya tambahan ACID (MVP v1 Target)
+  - name: PublicTracker
+    description: Pelacakan pelanggan zero-install tanpa login (MVP v1 Target)
+  - name: Planned
+    description: Kontrak Improvement Phase [PLANNED / SEMIFINAL-FINAL] (T12)
+
+components:
+  securitySchemes:
+    StaffCookieAuth:
+      type: apiKey
+      in: cookie
+      name: sb-access-token
+      description: Cookie sesi HTTP-only persisten (30 hari) yang dikelola @supabase/ssr dan diverifikasi via getUser()/getClaims().
+
+  parameters:
+    TicketIdParam:
+      name: id
+      in: path
+      required: true
+      description: UUID tiket servis
+      schema:
+        type: string
+        format: uuid
+    TrackingTokenParam:
+      name: token
+      in: path
+      required: true
+      description: Token pelacakan publik berentropi tinggi (128-bit hex / URL-safe)
+      schema:
+        type: string
+        minLength: 16
+        maxLength: 64
+        pattern: '^[A-Za-z0-9_-]+$'
+    ApprovalIdParam:
+      name: approvalId
+      in: path
+      required: true
+      description: UUID persetujuan biaya tambahan
+      schema:
+        type: string
+        format: uuid
+    IdempotencyKeyHeader:
+      name: X-Idempotency-Key
+      in: header
+      required: false
+      description: UUID v4 unik per sesi pembukaan form intake untuk mencegah duplikasi tiket saat koneksi bengkel tidak stabil.
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+
+  schemas:
+    ErrorCode:
+      type: string
+      enum:
+        - VALIDATION_ERROR
+        - UNAUTHORIZED
+        - FORBIDDEN
+        - NOT_FOUND
+        - INVALID_STATUS_TRANSITION
+        - STALE_TICKET_STATE
+        - PENDING_APPROVAL_UNRESOLVED
+        - APPROVAL_ALREADY_DECIDED
+        - PENDING_APPROVAL_EXISTS
+        - TICKET_LOCKED
+        - IDEMPOTENCY_KEY_REUSED
+        - RATE_LIMITED
+        - INTERNAL_ERROR
+
+    ApiErrorDetail:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        message:
+          type: string
+          minLength: 1
+        fields:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        requestId:
+          type: string
+          minLength: 1
+
+    ApiError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          $ref: '#/components/schemas/ApiErrorDetail'
+
+    TicketStatus:
+      type: string
+      enum:
+        - ANTRE
+        - DIKERJAKAN
+        - MENUNGGU_SPAREPART
+        - MENUNGGU_APPROVAL_BIAYA
+        - SELESAI
+        - DIAMBIL
+        - DIBATALKAN
+
+    ApprovalStatus:
+      type: string
+      enum:
+        - pending
+        - approved
+        - rejected
+
+    ApprovalDecision:
+      type: string
+      enum:
+        - approved
+        - rejected
+
+    StaffRole:
+      type: string
+      enum:
+        - owner
+        - admin
+        - mechanic
+
+    HealthCheckDto:
+      type: object
+      required: [status, database, timestamp]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded]
+        database:
+          type: string
+          enum: [connected, disconnected]
+        timestamp:
+          type: string
+          format: date-time
+
+    StaffLoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+          maxLength: 128
+
+    StaffSessionDto:
+      type: object
+      required: [user_id, workshop_id, workshop_name, role]
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        workshop_id:
+          type: string
+          format: uuid
+        workshop_name:
+          type: string
+          minLength: 1
+        role:
+          $ref: '#/components/schemas/StaffRole'
+
+    StaffLogoutResponseDto:
+      type: object
+      required: [logged_out]
+      properties:
+        logged_out:
+          type: boolean
+          const: true
+
+    CreateTicketRequest:
+      type: object
+      required: [license_plate, customer_whatsapp, complaint]
+      properties:
+        license_plate:
+          type: string
+          minLength: 3
+          maxLength: 20
+        customer_whatsapp:
+          type: string
+          minLength: 9
+          maxLength: 20
+        customer_name_initial:
+          type: [string, 'null']
+          maxLength: 40
+        complaint:
+          type: string
+          minLength: 3
+          maxLength: 500
+        mechanic_id:
+          type: [string, 'null']
+          format: uuid
+
+    CreateTicketResponseDto:
+      type: object
+      required:
+        - id
+        - ticket_code
+        - queue_date
+        - queue_number
+        - ticket_status
+        - license_plate
+        - customer_name_initial
+        - complaint
+        - tracking_token
+        - tracking_url
+        - wa_link
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        ticket_code:
+          type: string
+          minLength: 1
+        queue_date:
+          type: string
+          format: date
+        queue_number:
+          type: integer
+          minimum: 1
+        ticket_status:
+          $ref: '#/components/schemas/TicketStatus'
+        license_plate:
+          type: string
+          minLength: 1
+        customer_name_initial:
+          type: [string, 'null']
+        complaint:
+          type: string
+          minLength: 1
+        tracking_token:
+          type: string
+          minLength: 1
+        tracking_url:
+          type: string
+          format: uri
+        wa_link:
+          type: string
+          format: uri
+        created_at:
+          type: string
+          format: date-time
+
+    TicketBoardItemDto:
+      type: object
+      required:
+        - id
+        - ticket_code
+        - queue_date
+        - queue_number
+        - license_plate
+        - customer_name_initial
+        - complaint
+        - ticket_status
+        - has_pending_approval
+        - allowed_next_statuses
+        - wa_link
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        ticket_code:
+          type: string
+          minLength: 1
+        queue_date:
+          type: string
+          format: date
+        queue_number:
+          type: integer
+          minimum: 1
+        license_plate:
+          type: string
+          minLength: 1
+        customer_name_initial:
+          type: [string, 'null']
+        complaint:
+          type: string
+          minLength: 1
+        ticket_status:
+          $ref: '#/components/schemas/TicketStatus'
+        has_pending_approval:
+          type: boolean
+        allowed_next_statuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketStatus'
+        wa_link:
+          type: string
+          format: uri
+        updated_at:
+          type: string
+          format: date-time
+
+    ListTicketsResponseDto:
+      type: object
+      required: [tickets]
+      properties:
+        tickets:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketBoardItemDto'
+
+    AddTicketItemRequest:
+      type: object
+      required: [item_name, quantity, price]
+      properties:
+        item_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 1000
+        price:
+          type: number
+          minimum: 0
+          maximum: 100000000
+
+    TicketItemDto:
+      type: object
+      required: [id, service_ticket_id, item_name, quantity, price, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        service_ticket_id:
+          type: string
+          format: uuid
+        item_name:
+          type: string
+          minLength: 1
+        quantity:
+          type: integer
+          minimum: 1
+        price:
+          type: number
+          minimum: 0
+        created_at:
+          type: string
+          format: date-time
+
+    PublicTicketItemDto:
+      type: object
+      required: [id, item_name, quantity, price]
+      properties:
+        id:
+          type: string
+          format: uuid
+        item_name:
+          type: string
+          minLength: 1
+        quantity:
+          type: integer
+          minimum: 1
+        price:
+          type: number
+          minimum: 0
+
+    StatusLogDto:
+      type: object
+      required: [id, previous_status, new_status, changed_by, changed_at_note, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        previous_status:
+          oneOf:
+            - $ref: '#/components/schemas/TicketStatus'
+            - type: 'null'
+        new_status:
+          $ref: '#/components/schemas/TicketStatus'
+        changed_by:
+          type: string
+          minLength: 1
+        changed_at_note:
+          type: [string, 'null']
+        created_at:
+          type: string
+          format: date-time
+
+    PublicTimelineEntryDto:
+      type: object
+      required: [status, note, created_at]
+      properties:
+        status:
+          $ref: '#/components/schemas/TicketStatus'
+        note:
+          type: [string, 'null']
+        created_at:
+          type: string
+          format: date-time
+
+    ApprovalDto:
+      type: object
+      required:
+        - id
+        - service_ticket_id
+        - additional_cost_amount
+        - description
+        - approval_status
+        - customer_decided_at
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        service_ticket_id:
+          type: string
+          format: uuid
+        additional_cost_amount:
+          type: number
+          exclusiveMinimum: 0
+        description:
+          type: string
+          minLength: 1
+        approval_status:
+          $ref: '#/components/schemas/ApprovalStatus'
+        customer_decided_at:
+          type: [string, 'null']
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+
+    PublicApprovalDto:
+      type: object
+      required:
+        - id
+        - additional_cost_amount
+        - description
+        - approval_status
+        - customer_decided_at
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        additional_cost_amount:
+          type: number
+          exclusiveMinimum: 0
+        description:
+          type: string
+          minLength: 1
+        approval_status:
+          $ref: '#/components/schemas/ApprovalStatus'
+        customer_decided_at:
+          type: [string, 'null']
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+
+    TicketDetailDto:
+      type: object
+      required:
+        - id
+        - workshop_id
+        - mechanic_id
+        - ticket_code
+        - queue_date
+        - queue_number
+        - license_plate
+        - customer_whatsapp
+        - customer_name_initial
+        - complaint
+        - ticket_status
+        - tracking_token
+        - tracking_url
+        - wa_link
+        - has_pending_approval
+        - allowed_next_statuses
+        - ready_at
+        - picked_up_at
+        - created_at
+        - updated_at
+        - items
+        - approvals
+        - timeline
+      properties:
+        id:
+          type: string
+          format: uuid
+        workshop_id:
+          type: string
+          format: uuid
+        mechanic_id:
+          type: [string, 'null']
+          format: uuid
+        ticket_code:
+          type: string
+          minLength: 1
+        queue_date:
+          type: string
+          format: date
+        queue_number:
+          type: integer
+          minimum: 1
+        license_plate:
+          type: string
+          minLength: 1
+        customer_whatsapp:
+          type: string
+          minLength: 1
+        customer_name_initial:
+          type: [string, 'null']
+        complaint:
+          type: string
+          minLength: 1
+        ticket_status:
+          $ref: '#/components/schemas/TicketStatus'
+        tracking_token:
+          type: string
+          minLength: 1
+        tracking_url:
+          type: string
+          format: uri
+        wa_link:
+          type: string
+          format: uri
+        has_pending_approval:
+          type: boolean
+        allowed_next_statuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketStatus'
+        ready_at:
+          type: [string, 'null']
+          format: date-time
+        picked_up_at:
+          type: [string, 'null']
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketItemDto'
+        approvals:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApprovalDto'
+        timeline:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusLogDto'
+
+    UpdateTicketStatusRequest:
+      type: object
+      required: [next_status]
+      properties:
+        expected_current_status:
+          $ref: '#/components/schemas/TicketStatus'
+        next_status:
+          $ref: '#/components/schemas/TicketStatus'
+        note:
+          type: string
+          maxLength: 300
+
+    UpdateTicketStatusResponseDto:
+      type: object
+      required:
+        - id
+        - ticket_code
+        - queue_date
+        - queue_number
+        - license_plate
+        - customer_name_initial
+        - complaint
+        - ticket_status
+        - has_pending_approval
+        - allowed_next_statuses
+        - wa_link
+        - ready_at
+        - picked_up_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        ticket_code:
+          type: string
+          minLength: 1
+        queue_date:
+          type: string
+          format: date
+        queue_number:
+          type: integer
+          minimum: 1
+        license_plate:
+          type: string
+          minLength: 1
+        customer_name_initial:
+          type: [string, 'null']
+        complaint:
+          type: string
+          minLength: 1
+        ticket_status:
+          $ref: '#/components/schemas/TicketStatus'
+        has_pending_approval:
+          type: boolean
+        allowed_next_statuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketStatus'
+        wa_link:
+          type: string
+          format: uri
+        ready_at:
+          type: [string, 'null']
+          format: date-time
+        picked_up_at:
+          type: [string, 'null']
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    CreateApprovalRequest:
+      type: object
+      required: [additional_cost_amount, description]
+      properties:
+        additional_cost_amount:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 100000000
+        description:
+          type: string
+          minLength: 3
+          maxLength: 500
+
+    CreateApprovalResponseDto:
+      type: object
+      required: [approval, ticket_status, approval_url, wa_link]
+      properties:
+        approval:
+          $ref: '#/components/schemas/ApprovalDto'
+        ticket_status:
+          type: string
+          const: MENUNGGU_APPROVAL_BIAYA
+        approval_url:
+          type: string
+          format: uri
+        wa_link:
+          type: string
+          format: uri
+
+    DecideApprovalRequest:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          $ref: '#/components/schemas/ApprovalDecision'
+
+    DecideApprovalResponseDto:
+      type: object
+      required: [approval_id, approval_status, customer_decided_at, ticket_status]
+      properties:
+        approval_id:
+          type: string
+          format: uuid
+        approval_status:
+          $ref: '#/components/schemas/ApprovalDecision'
+        customer_decided_at:
+          type: string
+          format: date-time
+        ticket_status:
+          type: string
+          const: DIKERJAKAN
+
+    PublicTicketDto:
+      type: object
+      required:
+        - workshop_name
+        - workshop_address
+        - ticket_code
+        - queue_date
+        - queue_number
+        - license_plate_masked
+        - customer_name_initial
+        - complaint
+        - ticket_status
+        - ready_at
+        - picked_up_at
+        - items
+        - active_approval
+        - timeline
+      properties:
+        workshop_name:
+          type: string
+          minLength: 1
+        workshop_address:
+          type: [string, 'null']
+        ticket_code:
+          type: string
+          minLength: 1
+        queue_date:
+          type: string
+          format: date
+        queue_number:
+          type: integer
+          minimum: 1
+        license_plate_masked:
+          type: string
+          minLength: 1
+          example: BE **** AB
+        customer_name_initial:
+          type: [string, 'null']
+        complaint:
+          type: string
+          minLength: 1
+        ticket_status:
+          $ref: '#/components/schemas/TicketStatus'
+        ready_at:
+          type: [string, 'null']
+          format: date-time
+        picked_up_at:
+          type: [string, 'null']
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicTicketItemDto'
+        active_approval:
+          oneOf:
+            - $ref: '#/components/schemas/PublicApprovalDto'
+            - type: 'null'
+        timeline:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicTimelineEntryDto'
+
+    TicketCountsByStatus:
+      type: object
+      required:
+        - ANTRE
+        - DIKERJAKAN
+        - MENUNGGU_SPAREPART
+        - MENUNGGU_APPROVAL_BIAYA
+        - SELESAI
+        - DIAMBIL
+        - DIBATALKAN
+      properties:
+        ANTRE: { type: integer, minimum: 0 }
+        DIKERJAKAN: { type: integer, minimum: 0 }
+        MENUNGGU_SPAREPART: { type: integer, minimum: 0 }
+        MENUNGGU_APPROVAL_BIAYA: { type: integer, minimum: 0 }
+        SELESAI: { type: integer, minimum: 0 }
+        DIAMBIL: { type: integer, minimum: 0 }
+        DIBATALKAN: { type: integer, minimum: 0 }
+
+    DashboardSummaryDto:
+      type: object
+      required: [date_wib, counts_by_status, total_tickets, approved_additional_cost_total]
+      properties:
+        date_wib:
+          type: string
+          format: date
+        counts_by_status:
+          $ref: '#/components/schemas/TicketCountsByStatus'
+        total_tickets:
+          type: integer
+          minimum: 0
+        approved_additional_cost_total:
+          type: number
+          minimum: 0
+
+    HistoryTicketDto:
+      type: object
+      required:
+        - id
+        - ticket_code
+        - queue_date
+        - license_plate
+        - complaint
+        - ticket_status
+        - approved_additional_cost_total
+        - created_at
+        - ready_at
+        - picked_up_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        ticket_code:
+          type: string
+          minLength: 1
+        queue_date:
+          type: string
+          format: date
+        license_plate:
+          type: string
+          minLength: 1
+        complaint:
+          type: string
+          minLength: 1
+        ticket_status:
+          $ref: '#/components/schemas/TicketStatus'
+        approved_additional_cost_total:
+          type: number
+          minimum: 0
+        created_at:
+          type: string
+          format: date-time
+        ready_at:
+          type: [string, 'null']
+          format: date-time
+        picked_up_at:
+          type: [string, 'null']
+          format: date-time
+
+    HistoryResponseDto:
+      type: object
+      required: [tickets]
+      properties:
+        tickets:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryTicketDto'
+
+  responses:
+    ValidationError:
+      description: 400 VALIDATION_ERROR
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    UnauthorizedError:
+      description: 401 UNAUTHORIZED
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    ForbiddenError:
+      description: 403 FORBIDDEN
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    NotFoundError:
+      description: 404 NOT_FOUND
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    ConflictError:
+      description: 409 Conflict (INVALID_STATUS_TRANSITION, STALE_TICKET_STATE, PENDING_APPROVAL_UNRESOLVED, APPROVAL_ALREADY_DECIDED, PENDING_APPROVAL_EXISTS, TICKET_LOCKED, atau IDEMPOTENCY_KEY_REUSED)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    RateLimitedError:
+      description: 429 RATE_LIMITED
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    InternalError:
+      description: 500 INTERNAL_ERROR
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+
+paths:
+  /api/health:
+    get:
+      tags: [Health]
+      summary: '[MVP v1 Target] Runtime & Database Health Check'
+      operationId: getHealth
+      responses:
+        '200':
+          description: Runtime dan PostgreSQL sehat
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/HealthCheckDto' }
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: '[MVP v1 Target] Login Staf Bengkel Persisten (30 hari)'
+      operationId: loginStaff
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StaffLoginRequest' }
+      responses:
+        '200':
+          description: Login berhasil dan cookie sesi @supabase/ssr diterbitkan
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/StaffSessionDto' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '429':
+          $ref: '#/components/responses/RateLimitedError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      summary: '[MVP v1 Target] Logout Staf Bengkel'
+      operationId: logoutStaff
+      security:
+        - StaffCookieAuth: []
+      responses:
+        '200':
+          description: Sesi staf berakhir dan cookie dibersihkan
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/StaffLogoutResponseDto' }
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/tickets:
+    post:
+      tags: [Tickets]
+      summary: '[MVP v1 Target] Quick Intake Tiket Servis (<30 detik)'
+      operationId: createTicket
+      security:
+        - StaffCookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateTicketRequest' }
+      responses:
+        '201':
+          description: Tiket baru dibuat (atau hasil replay idempoten jika plat nomor sama)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CreateTicketResponseDto' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '409':
+          description: 409 IDEMPOTENCY_KEY_REUSED (X-Idempotency-Key dipakai ulang dengan plat nomor berbeda)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    get:
+      tags: [Tickets]
+      summary: '[MVP v1 Target] Daftar Antrean Bengkel (Workshop Queue Board)'
+      operationId: listTickets
+      security:
+        - StaffCookieAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/TicketStatus' }
+        - name: date
+          in: query
+          required: false
+          description: Tanggal WIB (YYYY-MM-DD); default hari ini WIB
+          schema:
+            type: string
+            format: date
+        - name: plate
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 20
+      responses:
+        '200':
+          description: Daftar tiket bengkel terurut queue_number
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ListTicketsResponseDto' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/tickets/{id}:
+    get:
+      tags: [Tickets]
+      summary: '[MVP v1 Target] Detail Lengkap Tiket (Layar Staf)'
+      operationId: getTicketDetail
+      security:
+        - StaffCookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/TicketIdParam'
+      responses:
+        '200':
+          description: Detail tiket lengkap beserta items, approvals, dan status_logs
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/TicketDetailDto' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/tickets/{id}/status:
+    patch:
+      tags: [Tickets]
+      summary: '[MVP v1 Target] Transisi 7-State Tiket dengan Optimistic Guard & Anti-Bypass'
+      operationId: updateTicketStatus
+      security:
+        - StaffCookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/TicketIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateTicketStatusRequest' }
+      responses:
+        '200':
+          description: Status tiket diperbarui + allowed_next_statuses + wa_link
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/UpdateTicketStatusResponseDto' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: 409 INVALID_STATUS_TRANSITION | STALE_TICKET_STATE | PENDING_APPROVAL_UNRESOLVED
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/tickets/{id}/items:
+    post:
+      tags: [Tickets]
+      summary: '[MVP v1 Target] Tambah Item Jasa / Sparepart ke Tiket'
+      operationId: addTicketItem
+      security:
+        - StaffCookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/TicketIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AddTicketItemRequest' }
+      responses:
+        '201':
+          description: Item servis berhasil ditambahkan
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/TicketItemDto' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: 409 TICKET_LOCKED (tiket sudah SELESAI / DIAMBIL / DIBATALKAN)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/tickets/{id}/approvals:
+    post:
+      tags: [Approvals]
+      summary: '[MVP v1 Target] Ajukan Persetujuan Biaya Tambahan (ACID RPC)'
+      operationId: createApproval
+      security:
+        - StaffCookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/TicketIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateApprovalRequest' }
+      responses:
+        '201':
+          description: Approval pending tercipta, tiket menjadi MENUNGGU_APPROVAL_BIAYA, return approval_url & wa_link
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CreateApprovalResponseDto' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: 409 INVALID_STATUS_TRANSITION (bukan DIKERJAKAN) | PENDING_APPROVAL_EXISTS
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/public/track/{token}:
+    get:
+      tags: [PublicTracker]
+      summary: '[MVP v1 Target] Pelacakan Tiket Pelanggan Tanpa Login (Zero Raw PII)'
+      operationId: getPublicTrack
+      parameters:
+        - $ref: '#/components/parameters/TrackingTokenParam'
+      responses:
+        '200':
+          description: Data publik tiket tersanitasi (tanpa customer_whatsapp)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/PublicTicketDto' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '429':
+          $ref: '#/components/responses/RateLimitedError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/public/track/{token}/approvals/{approvalId}:
+    post:
+      tags: [Approvals, PublicTracker]
+      summary: '[MVP v1 Target] Keputusan Persetujuan Biaya oleh Pelanggan (ACID RPC, 1x Pakai)'
+      operationId: decideApproval
+      parameters:
+        - $ref: '#/components/parameters/TrackingTokenParam'
+        - $ref: '#/components/parameters/ApprovalIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DecideApprovalRequest' }
+      responses:
+        '200':
+          description: Keputusan dicatat atomik dan tiket kembali ke DIKERJAKAN
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/DecideApprovalResponseDto' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          description: 404 NOT_FOUND (token tidak ada atau bukan pasangan approvalId — anti-IDOR)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '409':
+          description: 409 APPROVAL_ALREADY_DECIDED
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '429':
+          $ref: '#/components/responses/RateLimitedError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/dashboard/summary:
+    get:
+      tags: [Planned]
+      summary: '[PLANNED / SEMIFINAL-FINAL] Ringkasan Harian Pemilik Bengkel (US-05, T12)'
+      operationId: getDashboardSummary
+      security:
+        - StaffCookieAuth: []
+      responses:
+        '200':
+          description: Agregasi harian WIB per status + total biaya tambahan approved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/DashboardSummaryDto' }
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/history:
+    get:
+      tags: [Planned]
+      summary: '[PLANNED / SEMIFINAL-FINAL] Pencarian Riwayat Servis per Plat Nomor (US-06, T12)'
+      operationId: getServiceHistory
+      security:
+        - StaffCookieAuth: []
+      parameters:
+        - name: license_plate
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 3
+            maxLength: 20
+      responses:
+        '200':
+          description: Riwayat tiket historis bengkel untuk plat nomor terkait
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/HistoryResponseDto' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '500':
+          $ref: '#/components/responses/InternalError'

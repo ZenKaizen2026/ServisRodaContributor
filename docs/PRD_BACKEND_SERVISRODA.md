@@ -6,7 +6,7 @@
 **Kompetisi:** STACK 2026 by GDGoC ITB  
 **Pemilik Dokumen & Penanggung Jawab Backend:** Muhammad Rifky Putra Asisyaefi (*Backend, Database, Keamanan RLS, Realtime & Integrasi WhatsApp `wa.me`*)  
 **Tanggal Dokumen:** 27 November 2026 (Revisi Audit Arsitektur & Keamanan v2.1)  
-**Referensi Kanonik:** `docs/MODUL1_Dokumen_Strategi_Produk_Audit_Kepatuhan_Analisis_Sistem.md`, `docs/MODUL2_Master_Workflow_Flowchart_Arsitektur_Bisnis.md`, `docs/MODUL3_Desain_Basis_Data_Relasional_State_Machine.md`
+**Referensi Kanonik:** `docs/modul/MODUL1_Dokumen_Strategi_Produk_Audit_Kepatuhan_Analisis_Sistem.md`, `docs/modul/MODUL2_Master_Workflow_Flowchart_Arsitektur_Bisnis.md`, `docs/modul/MODUL3_Desain_Basis_Data_Relasional_State_Machine.md`
 
 ---
 

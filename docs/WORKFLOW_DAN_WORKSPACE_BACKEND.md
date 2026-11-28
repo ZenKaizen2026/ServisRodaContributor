@@ -9,12 +9,12 @@
 
 ## 1. Penyelarasan Workflow Backend dengan MODUL 2 & Timeline STACK 2026
 
-Alur pengembangan diselaraskan langsung dengan tiga flowchart di `docs/MODUL2_Master_Workflow_Flowchart_Arsitektur_Bisnis.md` dan milestone resmi STACK 2026:
+Alur pengembangan diselaraskan langsung dengan tiga flowchart di `docs/modul/MODUL2_Master_Workflow_Flowchart_Arsitektur_Bisnis.md` dan milestone resmi STACK 2026:
 
 | Fase Proyek | Target Waktu | Fokus Backend (Selaras MODUL 2) | Keluaran Terukur |
 |---|---|---|---|
 | **Fase 0 — Requirement & Audit PRD** | 27 Nov 2026 | Finalisasi & audit PRD Backend (V1 & V2.1), pemetaan bug MODUL 3, dan panduan kontrak Frontend. | `docs/PRD_BACKEND_SERVISRODA.md`, `docs/PANDUAN_INTEGRASI_DAN_NEGOSIASI_FRONTEND.md` |
-| **Fase 1 — Desain, Kontrak, & Ports** | 28 Nov 2026 | Desain `ARCHITECTURE.md`, `docs/openapi.yaml`, `GLOSSARY.md`, `docs/adr/`, serta `src/contracts/` termasuk **`ports.ts`** (antarmuka adapter lintas worker). | Kontrak API + port TypeScript + mock JSON siap sebelum cabang paralel dibuat. |
+| **Fase 1 — Desain, Kontrak, & Ports** | 28 Nov 2026 | Desain `ARCHITECTURE.md`, `docs/openapi.yaml`, `docs/GLOSSARY.md`, `docs/adr/`, serta `src/contracts/` termasuk **`ports.ts`** (antarmuka adapter lintas worker). | Kontrak API + port TypeScript + mock JSON siap sebelum cabang paralel dibuat. |
 | **GATE 1 (Persetujuan Owner)** | 28 Nov 2026 | Review & persetujuan tertulis oleh Muhammad Rifky Putra Asisyaefi sebelum menulis kode fitur. | Keputusan dicatat oleh `koordinator` di `docs/.agents/STATUS.md`. |
 | **Fase 2 — Setup Pondasi & Lock Config** | 28 Nov 2026 | `koordinator` menginisialisasi Next.js + TS `strict`, menginstal seluruh dependensi (`package.json` dikunci), Vitest, CI dasar, `.env.example`, lalu membuat 3 branch worker dari komit dasar yang sama. | `npm run typecheck` & `CI=true npm test` lulus pada baseline kosong. |
 | **Fase 3 — Implementasi Paralel (3 Jalur)** | 28–29 Nov 2026 | Eksekusi bersamaan tanpa ketergantungan silang branch (semua hanya mengimpor `src/contracts/*`):<br>• **Jalur A (`be-database`):** Migrasi SQL V2.1 (`queue_date` WIB, RPC ACID `cost_approvals`, trigger immutability, RLS + `realtime.messages`), Auth SSR, `proxy.ts`, `seed.sql`, tes `tests/security/rls/`.<br>• **Jalur B (`be-core-api`):** Intake `<30 detik`, 7-state FSM + `expected_current_status`, Queue Board API, `ticket_items` guard, `/api/public/track/[token]`, `api-client`.<br>• **Jalur C (`be-realtime-approval`):** Modul `approvals` (via `ApprovalRpcPort`), builder `wa.me` + E.164, Broadcast privat ter-sanitasi. | Seluruh `lint`, `typecheck`, dan unit/seam/RLS test lulus mandiri di tiap branch tanpa konflik Git. |
@@ -65,7 +65,7 @@ flowchart TD
 
 | No | Metodologi / Skill Terpilih | Tahap & Agent Pengguna | Dampak Teknis untuk ServisRoda |
 |---|---|---|---|
-| 1 | **`domain-modeling`** | Fase 1 (`arsitek`) | Menjaga istilah domain tunggal di `GLOSSARY.md` dan mencatat ADR bernilai tinggi di `docs/adr/`. |
+| 1 | **`domain-modeling`** | Fase 1 (`arsitek`) | Menjaga istilah domain tunggal di `docs/GLOSSARY.md` dan mencatat ADR bernilai tinggi di `docs/adr/`. |
 | 2 | **`codebase-design`** | Fase 1–3 (`arsitek`, worker BE) | Merancang *deep modules* dengan *interface* sempit dan *seam* terisolasi di `src/contracts/ports.ts`. |
 | 3 | **`supabase-postgres-best-practices`** | Fase 1 & 3 (`arsitek`, `be-database`) | `REVOKE`/`GRANT` minimal, RLS `(select auth.uid())`, skema `private` `SECURITY DEFINER`, RPC ACID `FOR UPDATE`, dan `pg_advisory_xact_lock`. |
 | 4 | **`nextjs-best-practices`** | Fase 3 (`be-core-api`, `be-realtime-approval`) | Route Handlers Next.js App Router bersih (`await params`/`await cookies()`), `no-store`, dan pemisahan kode server-only. |
@@ -81,9 +81,9 @@ flowchart TD
 ```text
 ServisRoda/
 ├── docs/
-│   ├── MODUL1_Dokumen_Strategi_Produk_Audit_Kepatuhan_Analisis_Sistem.md
-│   ├── MODUL2_Master_Workflow_Flowchart_Arsitektur_Bisnis.md
-│   ├── MODUL3_Desain_Basis_Data_Relasional_State_Machine.md
+│   ├── modul/MODUL1_Dokumen_Strategi_Produk_Audit_Kepatuhan_Analisis_Sistem.md
+│   ├── modul/MODUL2_Master_Workflow_Flowchart_Arsitektur_Bisnis.md
+│   ├── modul/MODUL3_Desain_Basis_Data_Relasional_State_Machine.md
 │   ├── PRD_BACKEND_SERVISRODA.md
 │   ├── PANDUAN_INTEGRASI_DAN_NEGOSIASI_FRONTEND.md
 │   ├── WORKFLOW_DAN_WORKSPACE_BACKEND.md

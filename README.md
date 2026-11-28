@@ -9,7 +9,7 @@ ServisRoda is a lightweight queue-tracking, workshop board, and transparent cost
 
 ## 1. Architecture & Security Highlights
 
-- **Runtime & Type Safety:** Next.js 16 App Router (`next@16.4.6`, `src/proxy.ts` session refresh) + TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`), Zod schema validation (`src/contracts/`), and OpenAPI 3.1 (`docs/openapi.yaml`).
+- **Runtime & Type Safety:** Next.js 16 App Router (`next@16.4.6`, `src/proxy.ts` session refresh) + TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`), Zod schema validation (`backend/src/contracts/`), and OpenAPI 3.1 (`docs/openapi.yaml`).
 - **Ports & Adapters Isolation (`src/contracts/ports.ts`):** Pure domain modules (`tickets`, `approvals`, `notifications`, `realtime`) depend only on port interfaces (`StaffAuthPort`, `TicketRepoPort`, `ApprovalRpcPort`, `WaLinkBuilderPort`, `RealtimePublisherPort`, `RateLimiterPort`), wired to concrete Supabase adapters in `src/server/container.ts` via `src/instrumentation.ts`.
 - **Database & Strict RLS (Supabase PostgreSQL 15+):**
   - `REVOKE ALL` baseline on `public` tables: **`anon` has zero direct table access** across all 8 tables (`workshops`, `workshop_members`, `mechanics`, `service_tickets`, `ticket_items`, `cost_approvals`, `status_logs`, `service_reminders`).
@@ -77,6 +77,8 @@ Explicitly excluded from v1:
 - **Supabase CLI** (bundled via project dev/npx tooling)
 
 ### 1) Environment Setup
+Semua perintah di bawah dijalankan dari dalam folder `backend/` (`cd backend`).
+
 Copy the example environment file and never commit `.env.local` or real secrets:
 
 ```bash
@@ -90,7 +92,7 @@ npx supabase start
 npx supabase status
 ```
 
-Update `.env.local` with the local Supabase keys printed by `npx supabase status`, then apply all 5 SQL migrations (`20261128000001`..`20261128000005`) and the synthetic demo seed (`supabase/seed.sql`):
+Update `.env.local` with the local Supabase keys printed by `npx supabase status`, then apply all 5 SQL migrations (`20261128000001`..`20261128000005`) and the synthetic demo seed (`backend/supabase/seed.sql`):
 
 ```bash
 npx supabase db reset --yes
@@ -135,11 +137,11 @@ npx vitest run --config tests/security/audit/vitest.audit.config.ts
 
 ## 4. Frontend Integration & Handoff
 
-Frontend development (`src/app/(workshop)/`, `src/app/track/`, `src/components/`) is decoupled from backend database internals:
+Frontend development (`frontend/` (aplikasi frontend akan ditempatkan di sini)) is decoupled from backend database internals:
 
 - **OpenAPI 3.1 Contract:** [`docs/openapi.yaml`](docs/openapi.yaml)
-- **Zod Schemas & Port Interfaces:** [`src/contracts/`](src/contracts/)
-- **Typed Client & Mock Store:** [`src/shared/api-client/`](src/shared/api-client/) — set `NEXT_PUBLIC_API_MODE=mock` for offline UI development and switch to `live` when connected to the API server.
+- **Zod Schemas & Port Interfaces:** [`backend/src/contracts/`](backend/src/contracts/)
+- **Typed Client & Mock Store:** [`backend/src/shared/api-client/`](backend/src/shared/api-client/) — set `NEXT_PUBLIC_API_MODE=mock` for offline UI development and switch to `live` when connected to the API server.
 - **Integration & Realtime Guide:** [`docs/PANDUAN_INTEGRASI_DAN_NEGOSIASI_FRONTEND.md`](docs/PANDUAN_INTEGRASI_DAN_NEGOSIASI_FRONTEND.md) (requires `{ config: { private: true } }` on Supabase Realtime channels).
 
 ---
@@ -151,3 +153,22 @@ Frontend development (`src/app/(workshop)/`, `src/app/track/`, `src/components/`
 - **Backend PRD (v2.1):** [`docs/PRD_BACKEND_SERVISRODA.md`](docs/PRD_BACKEND_SERVISRODA.md)
 - **Post-Release & Improvement Roadmap (`T12`):** [`docs/.agents/CATATAN_PASCA_RILIS.md`](docs/.agents/CATATAN_PASCA_RILIS.md)
 - **Orchestration Status Board:** [`docs/.agents/STATUS.md`](docs/.agents/STATUS.md)
+
+---
+
+## 6. Struktur Repositori (Monorepo)
+
+```text
+.
+├── backend/          API Next.js + Supabase (src/, supabase/, tests/, package.json, config)
+├── frontend/         Aplikasi frontend (placeholder, belum diisi)
+├── docs/
+│   ├── modul/        MODUL 1-7 (strategi, workflow, DB, UI/UX, kode, roadmap, proposal)
+│   ├── adr/          Architecture Decision Records
+│   ├── .agents/      Spesifikasi agen & status orkestrasi
+│   └── ARCHITECTURE.md, GLOSSARY.md, openapi.yaml, QA_REPORT.md, PRD_*.md
+├── scripts/          Skrip bantu lokal (masuk-sandbox.ps1, di-gitignore)
+├── .github/ .vscode/ .devcontainer/   CI, editor, dev container
+├── README.md
+└── CONTRIBUTORS.md
+```

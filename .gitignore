@@ -1,15 +1,16 @@
 # Dependensi & build Next.js / TypeScript
-node_modules/
-.next/
-out/
+**/node_modules/
+**/.next/
+**/dist/
+**/out/
 coverage/
 *.tsbuildinfo
 next-env.d.ts
 
 # Jangan pernah commit file rahasia / kredensial
-.env
-.env.*
-!.env.example
+**/.env
+**/.env.*
+!**/.env.example
 *.pem
 *.key
 *.p12
@@ -22,4 +23,4 @@ credentials.json
 .temp
 
 # File sandbox lokal
-masuk-sandbox.ps1
+scripts/masuk-sandbox.ps1

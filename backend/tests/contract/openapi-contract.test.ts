@@ -79,7 +79,8 @@ import {
 import { NextRequest } from 'next/server';
 
 const ROOT_DIR = process.cwd();
-const OPENAPI_PATH = join(ROOT_DIR, 'docs', 'openapi.yaml');
+const REPO_ROOT = join(ROOT_DIR, '..');
+const OPENAPI_PATH = join(REPO_ROOT, 'docs', 'openapi.yaml');
 const openapiText = readFileSync(OPENAPI_PATH, 'utf8');
 
 interface OpenApiSchemaShape {
@@ -402,11 +403,11 @@ describe('Sumbu 1 — OpenAPI 3.1 vs src/contracts vs Next.js App Router Routes'
     const pkg = readFileSync(join(ROOT_DIR, 'package.json'), 'utf8');
     expect(pkg).not.toMatch(/openai|anthropic|@google\/genai|generative/i);
 
-    const readme = readFileSync(join(ROOT_DIR, 'README.md'), 'utf8');
+    const readme = readFileSync(join(REPO_ROOT, 'README.md'), 'utf8');
     if (readme.includes('[IMPLEMENTED / MVP v1]')) {
-      const qaReport = readFileSync(join(ROOT_DIR, 'docs/QA_REPORT.md'), 'utf8');
+      const qaReport = readFileSync(join(REPO_ROOT, 'docs/QA_REPORT.md'), 'utf8');
       const statusMd = readFileSync(
-        join(ROOT_DIR, 'docs/.agents/STATUS.md'),
+        join(REPO_ROOT, 'docs/.agents/STATUS.md'),
         'utf8'
       );
       expect(qaReport).toContain('LOLOS');
