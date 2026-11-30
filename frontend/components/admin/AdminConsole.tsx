@@ -13,12 +13,12 @@ import {
   Menu,
   Settings,
   SlidersHorizontal,
-  Sparkles,
   UserCog,
   Users,
   Wrench,
   X,
 } from "lucide-react";
+import { BrandLogo } from "@/components/layout/BrandLogo";
 import {
   clearAdminSession,
   readAdminSession,
@@ -318,14 +318,16 @@ export function AdminConsole() {
       {/* Desktop Sidebar */}
       <aside className="hidden w-60 shrink-0 flex-col justify-between bg-[#5B3E4F] px-3 py-5 text-white lg:flex">
         <div>
-          <div className="mb-7 flex items-center gap-2.5 px-2.5">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#D94F5C] text-white">
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
+          <div className="mb-7 flex items-center gap-2 px-1.5">
+            <BrandLogo
+              theme="dark"
+              variant="iconOnly"
+              size="sm"
+              wordmarkClassName="[&>span>span]:text-[#F8DEA4]"
+            />
+            <span className="rounded-md bg-[#F4CE6A]/20 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-[#F4CE6A]">
+              ADMIN
             </span>
-            <span className="text-base font-extrabold tracking-tight" translate="no">
-              ServisRoda
-            </span>
-            <span className="text-[10px] font-bold tracking-wider text-[#F4CE6A]">ADMIN</span>
           </div>
 
           <nav aria-label="Admin navigation" className="space-y-1">
@@ -376,15 +378,17 @@ export function AdminConsole() {
           />
           <aside className="relative z-10 flex w-64 flex-col justify-between bg-[#5B3E4F] px-3 py-5 text-white shadow-xl">
             <div>
-              <div className="mb-6 flex items-center justify-between px-2.5">
+              <div className="mb-6 flex items-center justify-between px-1.5">
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#D94F5C] text-white">
-                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  <BrandLogo
+                    theme="dark"
+                    variant="iconOnly"
+                    size="sm"
+                    wordmarkClassName="[&>span>span]:text-[#F8DEA4]"
+                  />
+                  <span className="rounded-md bg-[#F4CE6A]/20 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-[#F4CE6A]">
+                    ADMIN
                   </span>
-                  <span className="text-sm font-extrabold" translate="no">
-                    ServisRoda
-                  </span>
-                  <span className="text-[10px] font-bold text-[#F4CE6A]">ADMIN</span>
                 </div>
                 <button
                   type="button"

@@ -56,6 +56,7 @@ export function BrandLogo({
           width={imageWidth}
           height={imageHeight}
           priority
+          unoptimized
           className={cn(
             "h-full w-full object-contain",
             isIconOnly ? "rounded-lg" : "rounded-md"
