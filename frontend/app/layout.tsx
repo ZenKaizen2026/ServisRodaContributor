@@ -14,6 +14,14 @@ export const metadata: Metadata = {
   title: "ServisRoda — Operasional Bengkel & Pelacakan Servis",
   description:
     "Sistem antrean bengkel motor mandiri, dashboard operasional, tautan pelacakan pelanggan tanpa login, dan persetujuan biaya tambahan.",
+  icons: {
+    icon: [
+      { url: "/favicon.ico?v=2", sizes: "32x32" },
+      { url: "/favicon-32x32.png?v=2", sizes: "32x32", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico?v=2",
+    apple: "/apple-icon.png",
+  },
 };
 
 export const viewport: Viewport = {
