@@ -22,5 +22,8 @@ credentials.json
 .branches
 .temp
 
+# Vercel CLI local metadata
+**/.vercel/
+
 # File sandbox lokal
 scripts/masuk-sandbox.ps1

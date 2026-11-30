@@ -1,0 +1,19 @@
+{
+  "name": "servisroda-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ServisRoda Monorepo — Frontend (Next.js 16) + Backend API & Supabase Schema (Next.js 16 + Vitest)",
+  "scripts": {
+    "dev:fe": "npm --prefix frontend run dev",
+    "dev:be": "npm --prefix backend run dev",
+    "lint:fe": "npm --prefix frontend run lint",
+    "lint:be": "npm --prefix backend run lint",
+    "typecheck:fe": "npm --prefix frontend run typecheck",
+    "typecheck:be": "npm --prefix backend run typecheck",
+    "build:fe": "npm --prefix frontend run build",
+    "build:be": "npm --prefix backend run build",
+    "test:be": "npm --prefix backend run test",
+    "verify:fe": "npm run lint:fe && npm run typecheck:fe && npm run build:fe",
+    "verify:be": "npm run lint:be && npm run typecheck:be && npm run test:be"
+  }
+}
