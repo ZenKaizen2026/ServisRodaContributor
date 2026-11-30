@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import "bootstrap-icons/font/bootstrap-icons.css";
 import { UI_TEXT } from "@/lib/constants/ui-text";
 import "./globals.css";
 
@@ -10,13 +11,13 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "ServisRoda — Transparansi Antrean & Biaya Servis",
+  title: "ServisRoda — Operasional Bengkel & Pelacakan Servis",
   description:
-    "Sistem antrean bengkel motor mandiri, tautan pelacakan pelanggan tanpa login, dan persetujuan biaya tambahan.",
+    "Sistem antrean bengkel motor mandiri, dashboard operasional, tautan pelacakan pelanggan tanpa login, dan persetujuan biaya tambahan.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F9FAFB",
+  themeColor: "#F5F6F8",
 };
 
 export default function RootLayout({
